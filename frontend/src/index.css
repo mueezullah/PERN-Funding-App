@@ -45,7 +45,7 @@
     --color-background: var(--background);
 
 
-    /* ─── OnlyFunds Signature Palette ─────────────────────────────────────────
+    /* ─── FundME Signature Palette ────────────────────────────────────────────
        Primary:  #00aff0  (bright sky blue)
        Deep:     #018cf1  (rich blue — hover / active states)
        Dark:     #27272b  (near-black — dark surfaces, text)
@@ -60,6 +60,12 @@
     --color-brand-light:  #e0f6fd;
     --color-brand-muted:  #8a96a3;
     --color-brand-dark:   #27272b;
+
+    /* Fundraising landing-page theme */
+    --color-fund-yellow:       #f5c518;
+    --color-fund-yellow-deep:  #d89a00;
+    --color-fund-yellow-hover: #eab308;
+    --color-fund-yellow-light: #fff8dc;
 
     /* Blue scale — anchored at #00aff0 (500) and #018cf1 (600) */
     --color-blue-50:  #e0f6fd;

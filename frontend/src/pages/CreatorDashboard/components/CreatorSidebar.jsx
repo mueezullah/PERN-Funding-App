@@ -33,7 +33,7 @@ const SidebarNav = ({
       <div className="flex items-center justify-between h-16 shrink-0 px-5 bg-indigo-950 text-white border-b border-indigo-900/50">
         <div className="flex items-center gap-2">
           <span className="font-extrabold text-xl tracking-tight text-white">
-            OnlyFunds<span className="text-indigo-400">.</span>
+            FundME<span className="text-indigo-400">.</span>
           </span>
           <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-indigo-800/80 text-indigo-200">
             Studio
@@ -66,7 +66,9 @@ const SidebarNav = ({
           >
             <item.icon
               className={`mr-3 h-4 w-4 ${
-                activeView === item.key ? "text-indigo-300" : "text-indigo-400 group-hover:text-indigo-200"
+                activeView === item.key
+                  ? "text-indigo-300"
+                  : "text-indigo-400 group-hover:text-indigo-200"
               }`}
             />
             <span>{item.label}</span>

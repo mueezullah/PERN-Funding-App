@@ -1108,7 +1108,7 @@ export function ProfileFeed({
         <div>
           <h3 className="text-lg font-bold text-slate-900 mb-2">About {displayName}</h3>
           <p className="text-slate-600 text-sm leading-relaxed">
-            {userProfileData?.bio || `${displayName} is a valued member of the OnlyFunds community.`}
+            {userProfileData?.bio || `${displayName} is a valued member of the FundME community.`}
           </p>
         </div>
 

@@ -165,7 +165,7 @@ export function Navbar({
 
         <div className="shrink-0 ml-4 w-auto md:w-64 text-xl md:text-2xl font-extrabold tracking-tight text-slate-900 flex items-center">
           <Link to="/feed">
-            OnlyFunds<span className="text-indigo-600">.</span>
+            FundME<span className="text-indigo-600">.</span>
           </Link>
         </div>
 
