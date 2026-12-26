@@ -7,7 +7,7 @@ import { Outlet } from "react-router-dom";
 
 export default function LandingPage({ isAuthenticated }: { isAuthenticated: boolean }) {
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-[#fffdf7]">
       <Navbar isAuthenticated={isAuthenticated} />
       <main>
         <Hero />

@@ -24,16 +24,16 @@ export function Navbar({ isAuthenticated }: { isAuthenticated: boolean }) {
   ];
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-md border-b border-slate-200">
+    <nav className="fixed top-0 left-0 right-0 z-50 bg-[#fffdf7]/95 backdrop-blur-md border-b border-amber-100">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
           <div className="flex items-center gap-2.5">
-            <div className="relative bg-brand-dark p-2 rounded-full ring-2 ring-brand ring-offset-2">
-              <Wallet className="w-5 h-5 text-brand" />
+            <div className="relative bg-slate-900 p-2 rounded-full ring-2 ring-fund-yellow ring-offset-2">
+              <Wallet className="w-5 h-5 text-fund-yellow" />
             </div>
             <span className="text-xl font-extrabold tracking-tight text-slate-900">
-              Only<span className="text-brand">Funds</span>
+              Fund<span className="text-fund-yellow-deep">ME</span>
             </span>
           </div>
 
@@ -46,7 +46,7 @@ export function Navbar({ isAuthenticated }: { isAuthenticated: boolean }) {
                 className="group relative text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors py-1"
               >
                 {link.label}
-                <span className="absolute left-0 -bottom-0.5 h-0.5 w-0 bg-brand transition-all duration-200 group-hover:w-full" />
+                <span className="absolute left-0 -bottom-0.5 h-0.5 w-0 bg-fund-yellow transition-all duration-200 group-hover:w-full" />
               </a>
             ))}
           </div>
@@ -61,7 +61,7 @@ export function Navbar({ isAuthenticated }: { isAuthenticated: boolean }) {
             </Link>
             <Link
               to="/signup"
-              className="bg-brand text-white text-sm font-semibold px-5 py-2.5 rounded-full hover:bg-brand-deep transition-all shadow-sm hover:shadow active:scale-95 flex items-center gap-1.5"
+              className="bg-fund-yellow text-slate-950 text-sm font-bold px-5 py-2.5 rounded-full hover:bg-fund-yellow-hover transition-all shadow-sm hover:shadow active:scale-95 flex items-center gap-1.5"
             >
               Sign up <ArrowRight className="w-4 h-4" />
             </Link>
@@ -84,7 +84,7 @@ export function Navbar({ isAuthenticated }: { isAuthenticated: boolean }) {
 
       {/* Mobile Menu */}
       {isMenuOpen && (
-        <div className="md:hidden bg-white border-t border-slate-200">
+        <div className="md:hidden bg-[#fffdf7] border-t border-amber-100">
           <div className="px-4 py-4 space-y-1">
             {navLinks.map((link) => (
               <a
@@ -105,7 +105,7 @@ export function Navbar({ isAuthenticated }: { isAuthenticated: boolean }) {
               </button>
               <button
                 onClick={() => navigate("/signup")}
-                className="w-full bg-brand hover:bg-brand-deep text-white text-sm font-semibold px-4 py-2.5 rounded-full transition-colors flex items-center justify-center gap-1.5"
+                className="w-full bg-fund-yellow hover:bg-fund-yellow-hover text-slate-950 text-sm font-bold px-4 py-2.5 rounded-full transition-colors flex items-center justify-center gap-1.5"
               >
                 Sign up <ArrowRight className="w-4 h-4" />
               </button>
