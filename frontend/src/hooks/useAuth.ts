@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { getUserRole } from "../lib/authStore";
 
 export interface AuthState {
   role: string | null;
@@ -11,7 +12,7 @@ export interface AuthState {
 }
 
 export function useAuth(): AuthState {
-  const [role, setRole] = useState<string | null>(() => localStorage.getItem("role"));
+  const [role, setRole] = useState<string | null>(() => getUserRole());
   const [username, setUsername] = useState<string | null>(() => localStorage.getItem("username"));
   const [userId, setUserId] = useState<string | null>(() => localStorage.getItem("userId"));
   const [name, setName] = useState<string | null>(() => localStorage.getItem("name"));
@@ -19,7 +20,7 @@ export function useAuth(): AuthState {
 
   useEffect(() => {
     const handleStorageChange = () => {
-      setRole(localStorage.getItem("role"));
+      setRole(getUserRole());
       setUsername(localStorage.getItem("username"));
       setUserId(localStorage.getItem("userId"));
       setName(localStorage.getItem("name"));
@@ -28,10 +29,12 @@ export function useAuth(): AuthState {
 
     window.addEventListener("storage", handleStorageChange);
     window.addEventListener("avatarChange", handleStorageChange);
+    window.addEventListener("authChange", handleStorageChange);
 
     return () => {
       window.removeEventListener("storage", handleStorageChange);
       window.removeEventListener("avatarChange", handleStorageChange);
+      window.removeEventListener("authChange", handleStorageChange);
     };
   }, []);
 

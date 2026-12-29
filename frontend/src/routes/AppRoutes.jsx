@@ -22,12 +22,13 @@ import KYCVerification from "../pages/KYC/KYCVerification";
 import CampaignDetail from "../pages/Detail/CampaignDetail";
 import PostDetail from "../pages/Detail/PostDetail";
 import ExplorePage from "../pages/Feed/ExplorePage";
+import { getAccessToken, getUserRole } from "../lib/authStore";
 
 const AppRoutes = ({ isAuthenticated, setIsAuthenticated, isLoading }) => {
   
-  // Get auth details directly from localStorage
-  const role = localStorage.getItem("role");
-  const token = localStorage.getItem("token");
+  // Get role and access token from memory
+  const role = getUserRole();
+  const token = getAccessToken();
 
   // isAuthSync ensures both state and token exist
   const isAuthSync = isAuthenticated && !!token;
@@ -55,7 +56,7 @@ const AppRoutes = ({ isAuthenticated, setIsAuthenticated, isLoading }) => {
           path="login"
           element={
             <PublicRoute
-              element={<Login isAuthenticated={isAuthenticated} />}
+              element={<Login setIsAuthenticated={setIsAuthenticated} />}
               isAuthenticated={isAuthenticated}
               isLoading={isLoading}
             />
