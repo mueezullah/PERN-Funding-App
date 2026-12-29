@@ -1,3 +1,4 @@
+import { getAccessToken } from "@/lib/authStore";
 import React, { useState, useEffect, useRef } from "react";
 import {
   Heart,
@@ -148,7 +149,7 @@ export function FeedCard({
             const response = await fetch(deleteEndpoint, {
               method: "DELETE",
               headers: {
-                Authorization: `Bearer ${localStorage.getItem("token")}`,
+                Authorization: `Bearer ${getAccessToken()}`,
               },
             });
             const result = await response.json();
@@ -179,7 +180,7 @@ export function FeedCard({
         const rawId = String(id).replace(/^(post|campaign)-/, "");
         const isCampaign = type === "campaign" || String(id).startsWith("campaign-");
         const endpoint = isCampaign ? `/campaigns/${rawId}/pin` : `/posts/${rawId}/pin`;
-        const token = localStorage.getItem("token");
+        const token = getAccessToken();
         fetch(`${import.meta.env.VITE_BASE_API_URL}${endpoint}`, {
           method: "PATCH",
           headers: {

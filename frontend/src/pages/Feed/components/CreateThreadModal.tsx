@@ -1,3 +1,4 @@
+import { getAccessToken } from "@/lib/authStore";
 import React, { useState, useRef, useCallback, useEffect } from "react";
 import {
   X,
@@ -126,7 +127,7 @@ export function CreateThreadModal({
         const formData = new FormData();
         formData.append("image", mediaFile);
         formData.append("folder", "posts");
-        const token = localStorage.getItem("token");
+        const token = getAccessToken();
 
         const uploadRes = await fetch(
           `${import.meta.env.VITE_BASE_API_URL}/upload/image`,

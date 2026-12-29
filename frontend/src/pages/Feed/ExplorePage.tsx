@@ -1,3 +1,4 @@
+import { getAccessToken } from "@/lib/authStore";
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Navbar } from "./components/Navbar";
@@ -45,7 +46,7 @@ export default function ExplorePage({
     setError(null);
 
     try {
-      const token = localStorage.getItem("token");
+      const token = getAccessToken();
       const headers: Record<string, string> = {};
       if (token) {
         headers["Authorization"] = token.startsWith("Bearer ") ? token : `Bearer ${token}`;
@@ -305,7 +306,7 @@ function ExploreCampaignCard({ item, navigate }: { item: any; navigate: any }) {
 
   const handleLikeClick = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    const token = localStorage.getItem("token");
+    const token = getAccessToken();
     if (!token) {
       showMinimalToast("Please sign in to like");
       return;
@@ -510,7 +511,7 @@ function ExplorePostCard({ item, navigate }: { item: any; navigate: any }) {
 
   const handleLikeClick = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    const token = localStorage.getItem("token");
+    const token = getAccessToken();
     if (!token) {
       showMinimalToast("Please sign in to like");
       return;

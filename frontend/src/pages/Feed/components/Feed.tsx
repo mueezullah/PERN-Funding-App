@@ -1,3 +1,4 @@
+import { getUserRole } from "@/lib/authStore";
 import React, { useState, useRef, useCallback, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { FeedCard } from "./FeedCard";
@@ -29,7 +30,7 @@ export function Feed() {
     refetch: refetchPosts,
   } = usePosts(page, 10);
 
-  const role = localStorage.getItem("role");
+  const role = getUserRole();
 
   const [currentUserAvatar, setCurrentUserAvatar] = useState(
     localStorage.getItem("avatar") || ""
@@ -222,7 +223,7 @@ export function Feed() {
               newPost?.createdAt ||
               new Date().toISOString(),
             author_name: localStorage.getItem("name"),
-            author_role: localStorage.getItem("role"),
+            author_role: getUserRole(),
           });
         }}
       />
@@ -299,8 +300,8 @@ export function Feed() {
               Be the first to share something! Post a thread or start a
               campaign.
             </p>
-            {(localStorage.getItem("role") === "fundraiser" ||
-              localStorage.getItem("role") === "admin") && (
+            {(getUserRole() === "fundraiser" ||
+              getUserRole() === "admin") && (
               <a
                 href="/create-campaign"
                 className="inline-flex items-center px-6 py-2.5 bg-slate-900 text-white text-[14px] font-bold rounded-full hover:bg-slate-800 transition-colors shadow-sm"

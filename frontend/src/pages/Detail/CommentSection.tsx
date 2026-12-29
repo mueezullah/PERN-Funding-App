@@ -1,3 +1,4 @@
+import { getUserRole } from "@/lib/authStore";
 import React, { useState, useRef, useMemo } from "react";
 import { Send, MessageSquare, Trash2, Reply, X, ChevronDown, ChevronUp, CornerDownRight } from "lucide-react";
 import { useComments } from "../../features/comments/useComments";
@@ -49,7 +50,7 @@ export function CommentSection({ targetType, targetId }: CommentSectionProps) {
   const currentUserId = localStorage.getItem("userId")
     ? parseInt(localStorage.getItem("userId")!, 10)
     : null;
-  const userRole = localStorage.getItem("role");
+  const userRole = getUserRole();
 
   const [inputText, setInputText] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);

@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
+import { getUserRole,  logoutSession } from "@/lib/authStore";
 import {
   Search,
   PlusSquare,
@@ -41,7 +42,7 @@ export function Navbar({
   const dropdownRef = useRef<HTMLDivElement>(null);
   const createDropdownRef = useRef<HTMLDivElement>(null);
 
-  const role = localStorage.getItem("role");
+  const role = getUserRole();
 
   useEffect(() => {
     const handleAvatarUpdate = () => {
@@ -73,24 +74,7 @@ export function Navbar({
   }, []);
 
   const handleLogout = async () => {
-    // 1. Clear the httpOnly refresh cookie on the backend FIRST
-    try {
-      await fetch(`${import.meta.env.VITE_BASE_API_URL}/auth/logout`, {
-        method: "POST",
-        credentials: "include",
-      });
-    } catch (e) {
-      console.error("Logout request failed:", e);
-    }
-    // 2. Clear all local state — AFTER the cookie is gone so RefreshHandler
-    //    cannot silently re-authenticate using the (now-cleared) cookie
-    localStorage.removeItem("token");
-    localStorage.removeItem("name");
-    localStorage.removeItem("role");
-    localStorage.removeItem("username");
-    localStorage.removeItem("userId");
-    localStorage.removeItem("avatar");
-    window.dispatchEvent(new Event("avatarChange"));
+    await logoutSession();
     if (setIsAuthenticated) setIsAuthenticated(false);
     navigate("/");
   };

@@ -1,3 +1,4 @@
+import { getAccessToken } from "@/lib/authStore";
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -178,7 +179,7 @@ export function SearchBar({
 
     const timer = setTimeout(async () => {
       try {
-        const token = localStorage.getItem("token");
+        const token = getAccessToken();
         const headers: Record<string, string> = {
           "Content-Type": "application/json",
         };

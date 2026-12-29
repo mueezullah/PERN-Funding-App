@@ -1,3 +1,4 @@
+import { getUserRole } from "@/lib/authStore";
 import React from "react";
 import {
   Home,
@@ -18,7 +19,7 @@ export function Sidebar({ onMobileClose }: { onMobileClose?: () => void }) {
   const { username, canAccessCreatorDashboard, canSeeMyCampaigns } = useAuth();
   const currentUsername = username || localStorage.getItem("username") || "";
 
-  const role = (localStorage.getItem("role") || "").toLowerCase();
+  const role = (getUserRole() || "").toLowerCase();
   const isAdmin = role === "admin";
 
   const items = [
