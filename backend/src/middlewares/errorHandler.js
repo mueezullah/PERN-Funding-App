@@ -9,13 +9,16 @@ export const errorHandler = (err, req, res, next) => {
 
   // Extract status code and normalize the message
   const statusCode = err.statusCode || (err.status && typeof err.status === "number" ? err.status : 500);
-  const message = typeof err === "string" ? err : err.message || "Internal Server Error";
+  const isProduction = process.env.NODE_ENV === "production";
+  const isServerError = statusCode >= 500;
+  const rawMessage = typeof err === "string" ? err : err.message || "Internal Server Error";
+  const message = isProduction && isServerError ? "Internal Server Error" : rawMessage;
 
   // Send the structured JSON response
   res.status(statusCode).json({
     success: false,
     message,
-    ...(err.details && { details: err.details }),
+    ...(!(isProduction && isServerError) && err.details && { details: err.details }),
     // Only expose stack traces in development environments
     ...(process.env.NODE_ENV === "development" && { stack: err.stack }),
   });
