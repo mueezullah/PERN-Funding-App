@@ -1,3 +1,4 @@
+import { getUserRole,  getAccessToken } from "@/lib/authStore";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -195,7 +196,7 @@ export function ProfileFeed({
       const res = await fetch(`${import.meta.env.VITE_BASE_API_URL}/posts/${postId}`, {
         method: "DELETE",
         headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
+          Authorization: `Bearer ${getAccessToken()}`,
         },
       });
       const data = await res.json();
@@ -218,7 +219,7 @@ export function ProfileFeed({
       const res = await fetch(`${import.meta.env.VITE_BASE_API_URL}/campaigns/${campaignId}`, {
         method: "DELETE",
         headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
+          Authorization: `Bearer ${getAccessToken()}`,
         },
       });
       const data = await res.json();
@@ -245,7 +246,7 @@ export function ProfileFeed({
   const handleTogglePinPost = async (postId: number) => {
     setActiveMenuId(null);
     try {
-      const token = localStorage.getItem("token");
+      const token = getAccessToken();
       const res = await fetch(`${import.meta.env.VITE_BASE_API_URL}/posts/${postId}/pin`, {
         method: "PATCH",
         headers: {
@@ -273,7 +274,7 @@ export function ProfileFeed({
   const handleTogglePinCampaign = async (campaignId: number) => {
     setActiveMenuId(null);
     try {
-      const token = localStorage.getItem("token");
+      const token = getAccessToken();
       const res = await fetch(`${import.meta.env.VITE_BASE_API_URL}/campaigns/${campaignId}/pin`, {
         method: "PATCH",
         headers: {
@@ -366,7 +367,7 @@ export function ProfileFeed({
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const token = localStorage.getItem("token");
+    const token = getAccessToken();
     if (!token) {
       alert("Please sign in to update your avatar.");
       return;
@@ -425,7 +426,7 @@ export function ProfileFeed({
           throw new Error("Username required");
         }
 
-        const token = localStorage.getItem("token");
+        const token = getAccessToken();
         const authHeader = token ? (token.startsWith("Bearer ") ? token : `Bearer ${token}`) : "";
 
         const profileRes = await fetch(
@@ -524,7 +525,7 @@ export function ProfileFeed({
 
     try {
       const nextPage = getPaginationPage(currentPagination) + 1;
-      const token = localStorage.getItem("token");
+      const token = getAccessToken();
       const authHeader = token ? (token.startsWith("Bearer ") ? token : `Bearer ${token}`) : "";
 
       if (activeTab === "Posts") {
@@ -673,7 +674,7 @@ export function ProfileFeed({
     return { raised, goal, progress, daysLeft, statusLabel };
   };
 
-  const role = localStorage.getItem("role");
+  const role = getUserRole();
 
   const handleCampaignClick = () => {
     if (role === "admin" || role === "fundraiser") {
@@ -1336,7 +1337,7 @@ export function ProfileFeed({
                 created_at:
                   newPost?.created_at || newPost?.createdAt || new Date().toISOString(),
                 author_name: localStorage.getItem("name"),
-                author_role: localStorage.getItem("role"),
+                author_role: getUserRole(),
               },
               ...prevPosts,
             ]);

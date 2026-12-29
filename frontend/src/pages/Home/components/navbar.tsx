@@ -1,3 +1,4 @@
+import { getUserRole } from "@/lib/authStore";
 import { useState } from "react";
 import { Menu, X, Wallet, ArrowRight } from "lucide-react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
@@ -7,7 +8,7 @@ export function Navbar({ isAuthenticated }: { isAuthenticated: boolean }) {
   const navigate = useNavigate();
 
   // If user is already authenticated and somehow reaches here, redirect them
-  const role = localStorage.getItem("role");
+  const role = getUserRole();
   const defaultTarget =
     role === "admin" ? "/admin/dashboard" : role === "user" ? "/feed" : "/";
 

@@ -1,3 +1,4 @@
+import { getAccessToken } from "@/lib/authStore";
 import React, { useEffect, useState } from "react";
 import { Image as ImageIcon, Plus, Edit } from "lucide-react";
 import { EditProfileModal } from "../../components/EditProfileModal";
@@ -97,7 +98,7 @@ export function ProfileRightSidebar({
 
     async function fetchFollowCounts() {
       try {
-        const token = localStorage.getItem("token");
+        const token = getAccessToken();
         const res = await fetch(
           `${import.meta.env.VITE_BASE_API_URL}/follows/${resolvedUserId}/status`,
           {
