@@ -20,6 +20,7 @@ provider:
         - Authorization
         - X-Requested-With
         - Accept
+        - X-CSRF-Token
       allowedMethods:
         - GET
         - POST
@@ -33,7 +34,11 @@ provider:
     CLIENT_URL: ${param:CLIENT_URL, env:CLIENT_URL, "https://fundme-dev.netlify.app"}
     JWT_SECRET: ${param:JWT_SECRET, env:JWT_SECRET, ""}
     REFRESH_TOKEN_SECRET: ${param:REFRESH_TOKEN_SECRET, env:REFRESH_TOKEN_SECRET, ""}
-    JWT_EXPIRES_IN: "24h"
+    JWT_EXPIRES_IN: "15m"
+    REFRESH_TOKEN_TTL_DAYS: "7"
+    AUTH_COOKIE_PATH: ${param:AUTH_COOKIE_PATH, env:AUTH_COOKIE_PATH, "/api/auth"}
+    CSRF_COOKIE_NAME: ${param:CSRF_COOKIE_NAME, env:CSRF_COOKIE_NAME, "csrfToken"}
+    CSRF_HEADER_NAME: ${param:CSRF_HEADER_NAME, env:CSRF_HEADER_NAME, "X-CSRF-Token"}
     DB_HOST: ${param:DB_HOST, env:DB_HOST, ""}
     DB_USER: ${param:DB_USER, env:DB_USER, ""}
     DB_PORT: ${param:DB_PORT, env:DB_PORT, "5432"}
