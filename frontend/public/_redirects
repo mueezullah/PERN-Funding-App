@@ -1,1 +1,5 @@
-/* /index.html 200
+# Proxy /api/* to your AWS API Gateway HTTP API so the browser sees frontend
+# and API as the same origin (required for SameSite=Strict cookies).
+# Replace YOUR_API_GATEWAY_ID with your real AWS API Gateway URL before deploying.
+/api/*  https://YOUR_API_GATEWAY_ID.execute-api.us-east-1.amazonaws.com/:splat  200
+/*      /index.html                                                            200
