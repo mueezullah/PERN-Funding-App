@@ -1,6 +1,8 @@
 import express from "express";
 import cors from "cors";
+import helmet from "helmet";
 import cookieParser from "cookie-parser";
+import env from "./config/env.js";
 import routes from "./routes.js";
 import { errorHandler } from "./middlewares/errorHandler.js";
 import { stripeWebhook } from "./modules/payments/payments.controller.js";
@@ -8,44 +10,44 @@ import { diditWebhook } from "./modules/kyc/kyc.controller.js";
 
 const app = express();
 
-// ─── 1. Universal CORS Middleware (Always First) ─────────────────────────────
-// Echoes requesting origin and sets credentials: true for cross-site cookie flow
-app.use((req, res, next) => {
-  const origin = req.headers.origin;
-  if (origin) {
-    res.setHeader("Access-Control-Allow-Origin", origin);
-    res.setHeader("Access-Control-Allow-Credentials", "true");
-  } else {
-    res.setHeader("Access-Control-Allow-Origin", "*");
-  }
-  res.setHeader(
-    "Access-Control-Allow-Methods",
-    "GET, POST, PUT, DELETE, PATCH, OPTIONS"
-  );
-  res.setHeader(
-    "Access-Control-Allow-Headers",
-    "Content-Type, Authorization, X-Requested-With, Accept"
-  );
+// Trust first proxy (API Gateway / Nginx / ALB) so rate limiters see real client IP
+app.set("trust proxy", 1);
 
-  // Instantly resolve preflight OPTIONS requests with 204 No Content
-  if (req.method === "OPTIONS") {
-    return res.status(204).end();
-  }
-  next();
-});
+// ─── 0. HTTP Security Headers ────────────────────────────────────────────────
+app.use(helmet());
 
-// Also keep standard cors middleware for secondary guards
-app.use(
-  cors({
-    origin: true,
-    credentials: true,
-    methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With", "Accept"],
-    optionsSuccessStatus: 204,
-  })
-);
+// ─── 1. Strict CORS Allowlist ────────────────────────────────────────────────
+// Only allows configured frontend origin(s) with credentials. Never echoes
+// arbitrary origins or uses "*" with credentials.
+const normalizeOrigin = (origin) => origin.trim().replace(/\/+$/, "");
 
-// ─── 2. Webhooks with Raw Body Parsing ───────────────────────────────────────
+const corsOptions = {
+  origin: (origin, callback) => {
+    // Allow non-browser / same-origin requests without an Origin header
+    // (e.g., Stripe/Didit webhooks, health checks, server-to-server calls)
+    if (!origin) {
+      return callback(null, true);
+    }
+    if (env.ALLOWED_ORIGINS.includes(normalizeOrigin(origin))) {
+      return callback(null, true);
+    }
+    return callback(null, false);
+  },
+  credentials: true,
+  methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+  allowedHeaders: [
+    "Content-Type",
+    "Authorization",
+    "X-Requested-With",
+    "Accept",
+    env.CSRF_HEADER_NAME,
+  ],
+  optionsSuccessStatus: 204,
+};
+
+app.use(cors(corsOptions));
+
+// ─── 2. Webhooks with Raw Body Parsing (NO CSRF) ─────────────────────────────
 // STRIPE WEBHOOK: Must receive raw Buffer for HMAC signature verification
 app.post(
   "/webhooks/stripe",
