@@ -1,6 +1,6 @@
 import express from "express";
 import { createDonationIntent, confirmDonation, cleanupStaleDonations } from './payments.controller.js';
-import { ensureAuthenticated } from '../auth/auth.middleware.js';
+import { ensureAuthenticated, ensureAdmin } from '../auth/auth.middleware.js';
 
 const router = express.Router();
 // POST /api/payments/create-intent
@@ -11,11 +11,9 @@ router.post("/create-intent", ensureAuthenticated, createDonationIntent);
 // Called when frontend says Stripe succeeded. We verify and update the DB!
 router.post("/confirm", ensureAuthenticated, confirmDonation);
 
-// POST /api/payments/cleanup
-// Admin utility to expire stale pending donations older than 1 hour.
-// In production, you'd protect this with an admin-only middleware.
-// For now, it requires authentication as a basic safeguard.
-router.post("/cleanup", ensureAuthenticated, cleanupStaleDonations);
+// POST /payments/cleanup
+// Admin-only utility to expire stale pending donations older than 1 hour.
+router.post("/cleanup", ensureAuthenticated, ensureAdmin, cleanupStaleDonations);
 
 export default router;
 

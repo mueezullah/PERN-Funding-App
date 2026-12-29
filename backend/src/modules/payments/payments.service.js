@@ -121,8 +121,8 @@ export const fulfillDonation = async (paymentIntentId) => {
   try {
     await client.query("BEGIN");
 
-    // Get the pending donation record
-    const checkQuery = `SELECT status, amount, campaign_id FROM donations WHERE stripe_payment_intent_id = $1`;
+    // Lock the donation row until this transaction finishes to prevent concurrent double-fulfillment
+    const checkQuery = `SELECT status, amount, campaign_id FROM donations WHERE stripe_payment_intent_id = $1 FOR UPDATE`;
     const { rows } = await client.query(checkQuery, [paymentIntentId]);
 
     if (rows.length === 0) {
@@ -138,12 +138,17 @@ export const fulfillDonation = async (paymentIntentId) => {
     const amount = rows[0].amount;
     const campaignId = rows[0].campaign_id;
 
-    // Mark donation as completed
-    await client.query(
+    // Mark donation as completed (guarded against re-completion)
+    const updateDonationResult = await client.query(
       `UPDATE donations SET status = 'completed', updated_at = CURRENT_TIMESTAMP
-       WHERE stripe_payment_intent_id = $1`,
+       WHERE stripe_payment_intent_id = $1 AND status != 'completed'`,
       [paymentIntentId]
     );
+
+    if (updateDonationResult.rowCount === 0) {
+      await client.query("ROLLBACK");
+      return { alreadyCompleted: true };
+    }
 
     // Add funds to campaign and auto-complete if goal is reached
     await client.query(
