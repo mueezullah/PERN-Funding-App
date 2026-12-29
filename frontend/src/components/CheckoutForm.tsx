@@ -1,3 +1,4 @@
+import { getAccessToken } from "@/lib/authStore";
 import React, { useState } from "react";
 import {
   PaymentElement,
@@ -38,7 +39,7 @@ export function CheckoutForm({ onSuccess, amount }: CheckoutFormProps) {
       handleError(error.message || "Payment failed");
     } else if (paymentIntent && paymentIntent.status === "succeeded") {
       try {
-        const token = localStorage.getItem("token");
+        const token = getAccessToken();
         const confirmResponse = await fetch(
           `${import.meta.env.VITE_BASE_API_URL}/payments/confirm`,
           {

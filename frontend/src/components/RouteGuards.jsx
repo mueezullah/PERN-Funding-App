@@ -1,4 +1,5 @@
 import { Navigate } from "react-router-dom";
+import { getUserRole } from "../lib/authStore";
 
 /**
    Redirects unauthenticated users to /login.
@@ -17,7 +18,7 @@ export const PublicRoute = ({ element, isAuthenticated, isLoading }) => {
     if (isLoading) return null; // future update -> if (isLoading) return <LoadingSpinner />;
     if (!isAuthenticated) return element;
 
-    const role = localStorage.getItem("role");
+    const role = getUserRole();
     const target = role === "admin" ? "/admin/dashboard" : role === "user" ? "/feed" : "/";
     return <Navigate to={target} />;
 };
@@ -34,7 +35,7 @@ export const RoleRoute = ({ element, allowedRoles, isAuthenticated, isLoading })
     if (isLoading) return null;
     if (!isAuthenticated) return <Navigate to="/" />;
 
-    const role = localStorage.getItem("role");
+    const role = getUserRole();
     if (!allowedRoles.includes(role)) return <Navigate to="/" />;
 
     return element;

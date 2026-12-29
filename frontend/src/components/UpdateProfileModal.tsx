@@ -1,3 +1,4 @@
+import { getUserRole,  getAccessToken } from "@/lib/authStore";
 import React, { useState, useRef, useEffect } from "react";
 import { X, Camera, User, Loader2, AtSign, Check, Shield } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -31,7 +32,7 @@ export function UpdateProfileModal({
   const [error, setError] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const role = localStorage.getItem("role") || "user";
+  const role = getUserRole() || "user";
 
   useEffect(() => {
     if (isOpen) {
@@ -89,7 +90,7 @@ export function UpdateProfileModal({
     setError(null);
 
     try {
-      const token = localStorage.getItem("token");
+      const token = getAccessToken();
       if (!token) {
         throw new Error("Please log in to update your profile");
       }

@@ -1,3 +1,4 @@
+import { getAccessToken } from "@/lib/authStore";
 import React, { useState, useEffect } from "react";
 import { loadStripe } from "@stripe/stripe-js";
 import { Elements } from "@stripe/react-stripe-js";
@@ -71,7 +72,7 @@ export function DonationModal({
 
     setIsLoading(true);
     try {
-      const token = localStorage.getItem("token");
+      const token = getAccessToken();
       const response = await fetch(
         `${import.meta.env.VITE_BASE_API_URL}/payments/create-intent`,
         {

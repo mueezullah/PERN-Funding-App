@@ -1,3 +1,4 @@
+import { getAccessToken } from "@/lib/authStore";
 import React, { useState, useEffect } from "react";
 import { UserPlus, UserCheck, UserMinus, Loader2 } from "lucide-react";
 
@@ -13,7 +14,7 @@ export function FollowButton({ targetUserId, onFollowChange, className = "" }: F
     const [actionLoading, setActionLoading] = useState<boolean>(false);
     const [isHovered, setIsHovered] = useState<boolean>(false);
 
-    const token = localStorage.getItem("token");
+    const token = getAccessToken();
     const currentUserId = Number(localStorage.getItem("userId")); // Assuming stored during auth
 
     // Fetch initial follow status

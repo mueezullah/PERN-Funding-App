@@ -1,3 +1,4 @@
+import { getAccessToken } from "@/lib/authStore";
 import React, { useEffect, useRef, useState } from "react";
 import { X, User, AtSign, Loader2, Check } from "lucide-react";
 
@@ -89,7 +90,7 @@ export function EditProfileModal({
 
     setSaving(true);
     try {
-      const token = localStorage.getItem("token");
+      const token = getAccessToken();
       if (!token) {
         setError("You must be signed in to update your profile.");
         return;
