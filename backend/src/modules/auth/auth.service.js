@@ -1,7 +1,39 @@
+import env from "../../config/env.js";
+import prisma from "../../config/prisma.js";
 import * as UserModel from "../users/user.model.js";
 import { hashPassword, comparePassword } from "../../utils/hash.js";
-import { generateToken, generateRefreshToken } from "../../utils/jwt.js";
+import {
+  generateToken,
+  generateOpaqueToken,
+  hashToken,
+  generateFamilyId,
+  generateCsrfToken,
+} from "../../utils/jwt.js";
 import { getPresignedGetUrl } from "../../utils/s3.service.js";
+
+const getRefreshExpiryDate = () => {
+  const ttlMs = env.REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000;
+  return new Date(Date.now() + ttlMs);
+};
+
+export const createRefreshSession = async (userId, db = prisma) => {
+  const refreshToken = generateOpaqueToken();
+  const csrfToken = generateCsrfToken();
+  const familyId = generateFamilyId();
+  const tokenHash = hashToken(refreshToken);
+  const expiresAt = getRefreshExpiryDate();
+
+  const session = await db.refreshSession.create({
+    data: {
+      user_id: userId,
+      family_id: familyId,
+      token_hash: tokenHash,
+      expires_at: expiresAt,
+    },
+  });
+
+  return { refreshToken, csrfToken, session };
+};
 
 export const signupUser = async (name, username, email, password) => {
   const existingUserEmail = await UserModel.findByEmail(email);
@@ -16,15 +48,13 @@ export const signupUser = async (name, username, email, password) => {
   const hashedPassword = await hashPassword(password);
   const newUser = await UserModel.create(name, username, email, hashedPassword);
 
-  // Default to 'user' role if undefined for some reason
   const role = newUser.role || "user";
   const kyc_verified = newUser.kyc_verified || false;
 
   const tokenPayload = { email: newUser.email, id: newUser.id, role, kyc_verified };
   const jwtToken = generateToken(tokenPayload);
-  const refreshToken = generateRefreshToken({ id: newUser.id });
+  const { refreshToken, csrfToken } = await createRefreshSession(newUser.id);
 
-  // Determine redirection path based on role
   const redirectTo = role === "admin" ? "/admin/dashboard" : "/feed";
   const avatar = (await getPresignedGetUrl(newUser.avatar_url)) || "";
 
@@ -32,6 +62,7 @@ export const signupUser = async (name, username, email, password) => {
     success: true,
     status: 201,
     refreshToken,
+    csrfToken,
     data: {
       message: "User registered successfully",
       success: true,
@@ -62,11 +93,15 @@ export const loginUser = async (email, password) => {
     return { success: false, status: 401, message: errorMessage };
   }
 
-  const tokenPayload = { email: user.email, id: user.id, role: user.role, kyc_verified: user.kyc_verified };
+  const tokenPayload = {
+    email: user.email,
+    id: user.id,
+    role: user.role,
+    kyc_verified: user.kyc_verified,
+  };
   const jwtToken = generateToken(tokenPayload);
-  const refreshToken = generateRefreshToken({ id: user.id });
+  const { refreshToken, csrfToken } = await createRefreshSession(user.id);
 
-  // Determine redirection path based on role
   const redirectTo =
     user.role === "admin"
       ? "/admin/dashboard"
@@ -78,6 +113,7 @@ export const loginUser = async (email, password) => {
     success: true,
     status: 200,
     refreshToken,
+    csrfToken,
     data: {
       message: "Login success",
       success: true,
@@ -91,6 +127,180 @@ export const loginUser = async (email, password) => {
       id: user.id,
       redirectTo,
     },
+  };
+};
+
+/**
+ * Atomically rotates a refresh token inside a single DB transaction.
+ * - If the token is active and unexpired: marks it revoked, creates a new
+ *   hashed token in the same family, links replaced_by_id, returns new tokens.
+ * - If an already-revoked token is reused: revokes the ENTIRE session family
+ *   so the attacker and victim must re-authenticate.
+ */
+export const rotateRefreshSession = async (rawToken) => {
+  if (!rawToken) {
+    return { success: false, status: 401, message: "No refresh token" };
+  }
+
+  const tokenHash = hashToken(rawToken);
+  const now = new Date();
+
+  const txResult = await prisma.$transaction(async (tx) => {
+    // Atomic conditional revoke — only ONE concurrent caller can win this update
+    const updated = await tx.refreshSession.updateMany({
+      where: {
+        token_hash: tokenHash,
+        revoked_at: null,
+        expires_at: { gt: now },
+      },
+      data: {
+        revoked_at: now,
+      },
+    });
+
+    if (updated.count === 0) {
+      const existing = await tx.refreshSession.findUnique({
+        where: { token_hash: tokenHash },
+      });
+
+      if (existing && existing.revoked_at) {
+        // Reuse detected! Cancel the entire session family.
+        await tx.refreshSession.updateMany({
+          where: { family_id: existing.family_id },
+          data: { revoked_at: now },
+        });
+        return {
+          success: false,
+          status: 401,
+          reused: true,
+          message: "Refresh token reuse detected. Session revoked.",
+        };
+      }
+
+      return {
+        success: false,
+        status: 401,
+        reused: false,
+        message: "Refresh token expired or invalid",
+      };
+    }
+
+    const oldSession = await tx.refreshSession.findUnique({
+      where: { token_hash: tokenHash },
+    });
+
+    const user = await tx.user.findUnique({
+      where: { id: oldSession.user_id },
+      select: {
+        id: true,
+        name: true,
+        username: true,
+        email: true,
+        role: true,
+        avatar_url: true,
+        kyc_verified: true,
+      },
+    });
+
+    if (!user) {
+      await tx.refreshSession.deleteMany({
+        where: { family_id: oldSession.family_id },
+      });
+      return {
+        success: false,
+        status: 401,
+        reused: false,
+        message: "User not found",
+      };
+    }
+
+    const newRefreshToken = generateOpaqueToken();
+    const newCsrfToken = generateCsrfToken();
+    const newSession = await tx.refreshSession.create({
+      data: {
+        user_id: user.id,
+        family_id: oldSession.family_id,
+        token_hash: hashToken(newRefreshToken),
+        expires_at: getRefreshExpiryDate(),
+      },
+    });
+
+    await tx.refreshSession.update({
+      where: { id: oldSession.id },
+      data: { replaced_by_id: newSession.id },
+    });
+
+    return {
+      success: true,
+      status: 200,
+      user,
+      refreshToken: newRefreshToken,
+      csrfToken: newCsrfToken,
+    };
+  });
+
+  if (!txResult.success) {
+    return txResult;
+  }
+
+  const { user, refreshToken, csrfToken } = txResult;
+  const newAccessToken = generateToken({
+    email: user.email,
+    id: user.id,
+    role: user.role,
+    kyc_verified: user.kyc_verified,
+  });
+
+  const avatar = (await getPresignedGetUrl(user.avatar_url)) || "";
+
+  return {
+    success: true,
+    status: 200,
+    refreshToken,
+    csrfToken,
+    data: {
+      success: true,
+      jwtToken: newAccessToken,
+      role: user.role,
+      name: user.name,
+      username: user.username,
+      userId: user.id,
+      avatar,
+      kyc_verified: user.kyc_verified,
+    },
+  };
+};
+
+/**
+ * Deletes the whole session family from the database on logout.
+ */
+export const revokeRefreshSession = async (rawToken) => {
+  if (!rawToken) return false;
+  const tokenHash = hashToken(rawToken);
+  const existing = await prisma.refreshSession.findUnique({
+    where: { token_hash: tokenHash },
+    select: { family_id: true },
+  });
+  if (!existing) return false;
+
+  await prisma.refreshSession.deleteMany({
+    where: { family_id: existing.family_id },
+  });
+  return true;
+};
+
+/**
+ * Deletes expired refresh sessions from the database to keep the table small.
+ * Can be called manually via the admin cleanup route or from a scheduled job.
+ */
+export const cleanupExpiredSessions = async () => {
+  const result = await prisma.refreshSession.deleteMany({
+    where: {
+      expires_at: { lt: new Date() },
+    },
+  });
+  return {
+    deletedCount: result.count,
   };
 };
 
@@ -146,12 +356,14 @@ export const toggleKycStatus = async (userId, kycVerified) => {
   }
 
   let roleToUpdate = null;
-  // If user is being unverified and they are a fundraiser, demote them to user
   if (!kycVerified && user.role === "fundraiser") {
     roleToUpdate = "user";
   }
 
-  const updatedUser = await UserModel.update(userId, { role: roleToUpdate, kyc_verified: kycVerified });
+  const updatedUser = await UserModel.update(userId, {
+    role: roleToUpdate,
+    kyc_verified: kycVerified,
+  });
   return {
     success: true,
     status: 200,
@@ -161,4 +373,3 @@ export const toggleKycStatus = async (userId, kycVerified) => {
     },
   };
 };
-

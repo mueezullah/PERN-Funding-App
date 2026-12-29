@@ -1,34 +1,44 @@
+import env from "../../config/env.js";
 import * as authService from "./auth.service.js";
-import { verifyRefreshToken, generateToken } from "../../utils/jwt.js";
-import * as UserModel from "../users/user.model.js";
 import asyncHandler from "../../middlewares/asyncHandler.js";
-import { getPresignedGetUrl } from "../../utils/s3.service.js";
 
-// ─── Cookie config ──────────────────────────────────────────────────────────
-// httpOnly: JS cannot read this cookie (XSS protection)
-// In production cross-origin setups (e.g. Netlify/Vercel frontend + Render/AWS API):
-// sameSite MUST be "none" and secure MUST be true, otherwise cross-site requests drop cookies.
-const isProduction = process.env.NODE_ENV === "production";
+// ─── Cookie config (driven entirely by env/config) ──────────────────────────
+const REFRESH_MAX_AGE_MS = env.REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000;
 
-const REFRESH_COOKIE_OPTIONS = {
+const getRefreshCookieOptions = () => ({
   httpOnly: true,
-  secure: isProduction,
-  sameSite: isProduction ? "none" : "lax",
-  maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days in ms
-  path: "/",
+  secure: env.COOKIE_SECURE,
+  sameSite: "strict",
+  maxAge: REFRESH_MAX_AGE_MS,
+  path: env.AUTH_COOKIE_PATH,
+});
+
+// Readable by frontend JS so it can echo the token in the CSRF header (double-submit cookie)
+const getCsrfCookieOptions = () => ({
+  httpOnly: false,
+  secure: env.COOKIE_SECURE,
+  sameSite: "strict",
+  maxAge: REFRESH_MAX_AGE_MS,
+  path: env.AUTH_COOKIE_PATH,
+});
+
+const setAuthCookies = (res, refreshToken, csrfToken) => {
+  res.cookie(env.REFRESH_COOKIE_NAME, refreshToken, getRefreshCookieOptions());
+  res.cookie(env.CSRF_COOKIE_NAME, csrfToken, getCsrfCookieOptions());
 };
 
-// ─── Helpers ────────────────────────────────────────────────────────────────
-const setRefreshCookie = (res, token) => {
-  res.cookie("refreshToken", token, REFRESH_COOKIE_OPTIONS);
-};
-
-const clearRefreshCookie = (res) => {
-  res.clearCookie("refreshToken", {
+const clearAuthCookies = (res) => {
+  res.clearCookie(env.REFRESH_COOKIE_NAME, {
     httpOnly: true,
-    secure: isProduction,
-    sameSite: isProduction ? "none" : "lax",
-    path: "/",
+    secure: env.COOKIE_SECURE,
+    sameSite: "strict",
+    path: env.AUTH_COOKIE_PATH,
+  });
+  res.clearCookie(env.CSRF_COOKIE_NAME, {
+    httpOnly: false,
+    secure: env.COOKIE_SECURE,
+    sameSite: "strict",
+    path: env.AUTH_COOKIE_PATH,
   });
 };
 
@@ -44,8 +54,7 @@ export const signup = asyncHandler(async (req, res) => {
       .json({ message: result.message, success: false });
   }
 
-  // Set refresh token as httpOnly cookie — JS cannot read it
-  setRefreshCookie(res, result.refreshToken);
+  setAuthCookies(res, result.refreshToken, result.csrfToken);
 
   return res.status(result.status).json(result.data);
 });
@@ -60,67 +69,45 @@ export const login = asyncHandler(async (req, res) => {
       .json({ message: result.message, success: false });
   }
 
-  // Set refresh token as httpOnly cookie — JS cannot read it
-  setRefreshCookie(res, result.refreshToken);
+  setAuthCookies(res, result.refreshToken, result.csrfToken);
 
   return res.status(result.status).json(result.data);
 });
 
 /**
  * POST /auth/refresh
- * Reads the httpOnly refresh token cookie, verifies it, and issues a new
- * short-lived access token. Frontend calls this silently when it gets a 401.
+ * Atomically rotates the refresh token stored in the HttpOnly cookie,
+ * verifies CSRF, and returns a new short-lived access token in the body.
  */
 export const refreshToken = asyncHandler(async (req, res) => {
-  const token = req.cookies?.refreshToken;
-  if (!token) {
-    return res.status(401).json({ message: "No refresh token", success: false });
+  const token = req.cookies?.[env.REFRESH_COOKIE_NAME];
+  const result = await authService.rotateRefreshSession(token);
+
+  if (!result.success) {
+    clearAuthCookies(res);
+    return res
+      .status(result.status)
+      .json({ message: result.message, success: false });
   }
 
-  let decoded;
-  try {
-    decoded = verifyRefreshToken(token);
-  } catch {
-    clearRefreshCookie(res);
-    return res.status(401).json({ message: "Refresh token expired or invalid", success: false });
-  }
-
-  // Fetch fresh user data so the new access token has up-to-date role/kyc
-  const user = await UserModel.findById(decoded.id);
-  if (!user) {
-    clearRefreshCookie(res);
-    return res.status(401).json({ message: "User not found", success: false });
-  }
-
-  const newAccessToken = generateToken({
-    email: user.email,
-    id: user.id,
-    role: user.role,
-    kyc_verified: user.kyc_verified,
-  });
-
-  const avatar = (await getPresignedGetUrl(user.avatar_url)) || "";
-
-  return res.status(200).json({
-    success: true,
-    jwtToken: newAccessToken,
-    role: user.role,
-    name: user.name,
-    username: user.username,
-    userId: user.id,
-    avatar,
-  });
+  setAuthCookies(res, result.refreshToken, result.csrfToken);
+  return res.status(result.status).json(result.data);
 });
 
 /**
  * POST /auth/logout
- * Clears the refresh token cookie. The short-lived access token will
- * naturally expire on its own (15 min max).
+ * Deletes the session family from the database and clears both cookies.
  */
-export const logout = (req, res) => {
-  clearRefreshCookie(res);
-  return res.status(200).json({ message: "Logged out successfully", success: true });
-};
+export const logout = asyncHandler(async (req, res) => {
+  const token = req.cookies?.[env.REFRESH_COOKIE_NAME];
+  if (token) {
+    await authService.revokeRefreshSession(token);
+  }
+  clearAuthCookies(res);
+  return res
+    .status(200)
+    .json({ message: "Logged out successfully", success: true });
+});
 
 export const getAllUsers = asyncHandler(async (req, res) => {
   const result = await authService.fetchAllUsers();
@@ -153,4 +140,17 @@ export const toggleKycStatus = asyncHandler(async (req, res) => {
   }
 
   return res.status(result.status).json(result.data);
+});
+
+/**
+ * POST /auth/sessions/cleanup (Admin only)
+ * Deletes expired refresh sessions from the database.
+ */
+export const cleanupExpiredSessions = asyncHandler(async (req, res) => {
+  const { deletedCount } = await authService.cleanupExpiredSessions();
+  return res.status(200).json({
+    success: true,
+    message: `Deleted ${deletedCount} expired session(s)`,
+    deletedCount,
+  });
 });
