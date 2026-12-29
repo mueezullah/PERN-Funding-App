@@ -1,5 +1,6 @@
 import express from "express";
 import { ensureAuthenticated, optionalAuth } from "../auth/auth.middleware.js";
+import { writeLimiter } from "../../middlewares/rateLimit.middleware.js";
 import {
     handleToggleFollow,
     getFollowStatus,
@@ -9,7 +10,7 @@ import {
 
 const router = express.Router();
 
-router.post("/:targetUserId/toggle", ensureAuthenticated, handleToggleFollow);
+router.post("/:targetUserId/toggle", writeLimiter, ensureAuthenticated, handleToggleFollow);
 router.get("/:targetUserId/status", optionalAuth, getFollowStatus);
 router.get("/:userId/followers", getFollowersList);
 router.get("/:userId/following", getFollowingList);

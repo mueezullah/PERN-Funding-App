@@ -11,17 +11,18 @@ import {
 } from "./campaign.controller.js";
 import { validateCreate, validateUpdate } from "./campaign.validation.js";
 import { ensureAuthenticated } from "../auth/auth.middleware.js";
+import { writeLimiter } from "../../middlewares/rateLimit.middleware.js";
 
 const router = Router();
 
-router.post("/", ensureAuthenticated, validateCreate, create);
+router.post("/", writeLimiter, ensureAuthenticated, validateCreate, create);
 router.get("/", listActive);
 router.get("/creator/analytics", ensureAuthenticated, getCreatorAnalytics);
 router.get("/user/:userId", getUserCampaigns);
 router.get("/:id", getOne);
-router.patch("/:id/pin", ensureAuthenticated, pinCampaign);
-router.put("/:id", ensureAuthenticated, validateUpdate, update);
-router.delete("/:id", ensureAuthenticated, deleteCampaign);
+router.patch("/:id/pin", writeLimiter, ensureAuthenticated, pinCampaign);
+router.put("/:id", writeLimiter, ensureAuthenticated, validateUpdate, update);
+router.delete("/:id", writeLimiter, ensureAuthenticated, deleteCampaign);
 
 export default router;
 
