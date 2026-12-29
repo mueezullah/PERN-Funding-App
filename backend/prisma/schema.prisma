@@ -27,6 +27,7 @@ model User {
   comments     Comment[]
   likes        Like[]
   bookmarks    Bookmark[]
+  refresh_sessions RefreshSession[]
 
   followers    Follow[]   @relation("FollowingRelation")
   following    Follow[]   @relation("FollowerRelation")
@@ -204,4 +205,24 @@ model KycVerification {
   @@index([admin_status],     map: "idx_kyc_admin_status")
   @@index([user_id],          map: "idx_kyc_user_id")
   @@map("kyc_verifications")
+}
+
+// ─── Refresh Sessions (Hashed, Rotated, Revocable) ───────────────────────────
+
+model RefreshSession {
+  id             Int       @id @default(autoincrement())
+  user_id        Int
+  family_id      String    @db.VarChar(64)
+  token_hash     String    @unique @db.VarChar(64)
+  expires_at     DateTime
+  revoked_at     DateTime?
+  replaced_by_id Int?
+  created_at     DateTime  @default(now())
+
+  user           User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id],    map: "idx_refresh_sessions_user_id")
+  @@index([family_id],  map: "idx_refresh_sessions_family_id")
+  @@index([expires_at], map: "idx_refresh_sessions_expires_at")
+  @@map("refresh_sessions")
 }
