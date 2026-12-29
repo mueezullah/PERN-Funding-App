@@ -1,3 +1,4 @@
+import { getAccessToken } from "@/lib/authStore";
 import { useState, useEffect, useCallback } from "react";
 import * as likesAPI from "./likesAPI";
 import { showMinimalToast } from "../../components/MinimalToast";
@@ -38,7 +39,7 @@ export function useLike(targetType: string, targetId: number) {
   const toggleLike = useCallback(async () => {
     if (!targetId || targetId <= 0) return;
 
-    const token = localStorage.getItem("token");
+    const token = getAccessToken();
     if (!token) {
       showMinimalToast(`Please log in to like this ${targetType}`);
       return;

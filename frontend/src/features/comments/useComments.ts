@@ -1,3 +1,4 @@
+import { getUserRole } from "@/lib/authStore";
 import { useEffect, useState, useRef, useCallback } from "react";
 import * as commentsAPI from "./commentsAPI";
 
@@ -97,7 +98,7 @@ export function useComments(targetType: string, targetId: string | number) {
       const tempId = `temp_${Date.now()}`;
       const name = localStorage.getItem("name") || "Me";
       const username = localStorage.getItem("username") || "me";
-      const role = localStorage.getItem("role") || "user";
+      const role = getUserRole() || "user";
       const userId = localStorage.getItem("userId");
 
       // Find parent comment details if replying

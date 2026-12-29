@@ -1,7 +1,8 @@
+import { getAccessToken } from "@/lib/authStore";
 const API_BASE = `${import.meta.env.VITE_BASE_API_URL}/campaigns`;
 
 const getAuthHeaders = (): Record<string, string> => {
-  const token = localStorage.getItem("token");
+  const token = getAccessToken();
   return {
     "Content-Type": "application/json",
     ...(token && { Authorization: token }),
