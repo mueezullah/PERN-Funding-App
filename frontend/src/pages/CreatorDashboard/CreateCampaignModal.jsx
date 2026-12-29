@@ -1,3 +1,4 @@
+import { getAccessToken } from "@/lib/authStore";
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { ToastContainer } from "react-toastify";
@@ -36,7 +37,7 @@ const CreateCampaignModal = ({
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const token = localStorage.getItem("token");
+    const token = getAccessToken();
     if (!token) {
       handleError("Please sign in to upload images.");
       return;

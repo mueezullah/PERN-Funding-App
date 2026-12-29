@@ -1,3 +1,4 @@
+import { getAccessToken } from "@/lib/authStore";
 import React, { useState, useEffect } from "react";
 import { ShieldCheck, ShieldAlert, CheckCircle2, XCircle, RotateCw, User, FileText, Calendar, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -17,7 +18,7 @@ const AdminKycQueueTab: React.FC<AdminKycQueueTabProps> = ({ onDecisionMade }) =
   const fetchPendingKyc = async () => {
     setLoading(true);
     try {
-      const token = localStorage.getItem("token");
+      const token = getAccessToken();
       const res = await fetch(`${import.meta.env.VITE_BASE_API_URL}/admin/kyc/pending`, {
         headers: { Authorization: token || "" },
       });
@@ -42,7 +43,7 @@ const AdminKycQueueTab: React.FC<AdminKycQueueTabProps> = ({ onDecisionMade }) =
   const handleDecision = async (id: number, decision: "approved" | "rejected") => {
     setActionLoading(id);
     try {
-      const token = localStorage.getItem("token");
+      const token = getAccessToken();
       const res = await fetch(`${import.meta.env.VITE_BASE_API_URL}/admin/kyc/${id}`, {
         method: "PATCH",
         headers: {

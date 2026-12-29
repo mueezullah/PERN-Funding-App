@@ -1,3 +1,4 @@
+import { getUserRole, setUserRole } from "@/lib/authStore";
 import React from "react";
 import axios from "axios";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -54,8 +55,8 @@ export default function KYCVerification() {
           : `${data.didit_status}:${data.admin_status}`,
       );
 
-      if (data.role && data.role !== localStorage.getItem("role")) {
-        localStorage.setItem("role", data.role);
+      if (data.role && data.role !== getUserRole()) {
+        setUserRole(data.role);
         window.dispatchEvent(new Event("storage"));
       }
     } catch (error) {

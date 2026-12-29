@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { ToastContainer } from "react-toastify";
 import api from "@/lib/axiosInstance";
+import { logoutSession, getAccessToken } from "@/lib/authStore";
 import { handleSuccess, handleError } from "../../utils";
 import CreatorSidebar from "./components/CreatorSidebar";
 import CreatorHeader from "./components/CreatorHeader";
@@ -141,21 +142,7 @@ const CreatorDashboard = ({ setIsAuthenticated }) => {
 
   // Handle Logout
   const handleLogout = async () => {
-    try {
-      await fetch(`${import.meta.env.VITE_BASE_API_URL}/auth/logout`, {
-        method: "POST",
-        credentials: "include",
-      });
-    } catch (e) {
-      console.error(e);
-    }
-    localStorage.removeItem("token");
-    localStorage.removeItem("name");
-    localStorage.removeItem("role");
-    localStorage.removeItem("userId");
-    localStorage.removeItem("username");
-    localStorage.removeItem("avatar");
-    window.dispatchEvent(new Event("avatarChange"));
+    await logoutSession();
     if (setIsAuthenticated) setIsAuthenticated(false);
     navigate("/login");
   };
@@ -163,7 +150,7 @@ const CreatorDashboard = ({ setIsAuthenticated }) => {
   // Handle Pin Campaign
   const handlePinCampaign = async (campaignId) => {
     try {
-      const token = localStorage.getItem("token");
+      const token = getAccessToken();
       const res = await fetch(`${import.meta.env.VITE_BASE_API_URL}/campaigns/${campaignId}/pin`, {
         method: "PATCH",
         headers: {
@@ -191,7 +178,7 @@ const CreatorDashboard = ({ setIsAuthenticated }) => {
     }
 
     try {
-      const token = localStorage.getItem("token");
+      const token = getAccessToken();
       const res = await fetch(`${import.meta.env.VITE_BASE_API_URL}/campaigns/${campaignId}`, {
         method: "DELETE",
         headers: {

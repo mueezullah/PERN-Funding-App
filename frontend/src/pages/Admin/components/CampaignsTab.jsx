@@ -1,3 +1,4 @@
+import { getAccessToken } from "@/lib/authStore";
 import React, { useState } from "react";
 import {
   Megaphone,
@@ -28,7 +29,7 @@ const CampaignsTab = ({ campaigns = [], campaignsLoading = false, _campaignsErro
 
     setActionId(campaignId);
     try {
-      const token = localStorage.getItem("token");
+      const token = getAccessToken();
       const res = await fetch(`${import.meta.env.VITE_BASE_API_URL}/campaigns/${campaignId}`, {
         method: "DELETE",
         headers: { Authorization: token || "" },

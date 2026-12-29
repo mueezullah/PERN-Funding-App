@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { Settings, ShieldCheck, Database, Server, Lock, CheckCircle2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { logoutSession, getAccessToken } from "../../lib/authStore";
 import { ToastContainer } from "react-toastify";
 import { handleSuccess, handleError } from "../../utils";
 import AdminSidebar from "./components/AdminSidebar";
@@ -29,21 +30,7 @@ const AdminDashboard = ({ setIsAuthenticated }) => {
 
   // Handle Logout functionality
   const handleLogout = async () => {
-    try {
-      await fetch(`${import.meta.env.VITE_BASE_API_URL}/auth/logout`, {
-        method: "POST",
-        credentials: "include",
-      });
-    } catch (e) {
-      console.error(e);
-    }
-    localStorage.removeItem("token");
-    localStorage.removeItem("name");
-    localStorage.removeItem("role");
-    localStorage.removeItem("userId");
-    localStorage.removeItem("username");
-    localStorage.removeItem("avatar");
-    window.dispatchEvent(new Event("avatarChange"));
+    await logoutSession();
     if (setIsAuthenticated) setIsAuthenticated(false);
     navigate("/login");
   };
@@ -55,7 +42,7 @@ const AdminDashboard = ({ setIsAuthenticated }) => {
 
   // Handle Role Change functionality
   const handleRoleChange = async (userId, newRole) => {
-    const token = localStorage.getItem("token");
+    const token = getAccessToken();
     const originalUsers = [...users];
 
     // Optimistically update the UI role
@@ -102,7 +89,7 @@ const AdminDashboard = ({ setIsAuthenticated }) => {
   const fetchUsers = useCallback(async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem("token");
+      const token = getAccessToken();
       const response = await fetch(
         `${import.meta.env.VITE_BASE_API_URL}/auth/users`,
         {

@@ -2,8 +2,9 @@ import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { handleError } from "../../utils";
 import ScrollLock from "../../components/ScrollLock";
+import { AUTH_ENDPOINTS, setSession } from "../../lib/authStore";
 
-const Signup = () => {
+const Signup = ({ setIsAuthenticated }) => {
   const [signupInfo, setSignupInfo] = useState({
     name: "",
     username: "",
@@ -28,7 +29,7 @@ const Signup = () => {
       return handleError("All fields required");
     }
     try {
-      const url = `${import.meta.env.VITE_BASE_API_URL}/auth/signup`;
+      const url = AUTH_ENDPOINTS.signup;
       const response = await fetch(url, {
         method: "POST",
         headers: {
@@ -43,17 +44,15 @@ const Signup = () => {
         result;
 
       if (success) {
-        localStorage.setItem("name", returnedName);
-        localStorage.setItem("username", returnedUsername);
-        localStorage.setItem("token", jwtToken);
-        localStorage.setItem("role", role);
-        localStorage.setItem("userId", String(id));
-        if (avatar) {
-          localStorage.setItem("avatar", avatar);
-        } else {
-          localStorage.removeItem("avatar");
-        }
-        window.dispatchEvent(new Event("avatarChange"));
+        setSession({
+          jwtToken,
+          name: returnedName,
+          username: returnedUsername,
+          role,
+          userId: id,
+          avatar,
+        });
+        if (setIsAuthenticated) setIsAuthenticated(true);
         sessionStorage.setItem("pendingToast", `authenticated as ${returnedName || name}`);
         navigate(redirectTo);
       } else if (error) {
